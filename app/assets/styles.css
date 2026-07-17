@@ -308,12 +308,10 @@ section + section { margin-top: var(--s-xl); }
 }
 .map-tag .live { color: var(--accent-bright); animation: pip 1.2s steps(2) infinite; }
 .schematic .bay { fill: var(--map-water); }
-.schematic .river { fill: none; stroke: var(--map-water); stroke-width: 0.7; stroke-linecap: round; }
-.schematic .river.minor { stroke-width: 0.45; }
-.schematic .road { fill: none; stroke: oklch(27.5% 0.011 40); stroke-width: 0.25; stroke-linecap: round; }
-.schematic .hwy { fill: none; stroke: oklch(31% 0.013 45); stroke-width: 0.35; stroke-linecap: round; }
+.schematic .island { fill: var(--bg1); stroke: oklch(28% 0.014 250); stroke-width: 0.15; }
+.schematic .coastline { fill: none; stroke: oklch(28% 0.014 250); stroke-width: 0.2; }
+.schematic .roadnet path { fill: none; stroke: oklch(29.5% 0.012 45); stroke-width: 0.22; stroke-linecap: round; }
 .schematic .rail { fill: none; stroke: var(--line); stroke-width: 0.35; stroke-dasharray: 1 0.8; }
-.schematic .wardline { fill: none; stroke: var(--map-grid); stroke-width: 0.22; stroke-dasharray: 0.4 0.7; }
 .schematic .labels text { font-family: var(--body); font-size: 2.1px; fill: var(--tx-dim); letter-spacing: 0.1em; }
 .schematic .labels .en { font-size: 1.6px; letter-spacing: 0.25em; }
 .schematic .labels .epi-label { fill: var(--accent-bright); font-weight: 700; }
