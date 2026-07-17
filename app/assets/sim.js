@@ -241,6 +241,7 @@
       s.actions[key] = { atMin: nowMin(s), sev }; write(s);
     },
     acceptSiteCheck() { const s = read(); if (!s.actions.accept) { s.actions.accept = { atMin: nowMin(s) }; write(s); } },
+    setFlag(key) { const s = read(); const k = 'flag_' + key; if (!s.actions[k]) { s.actions[k] = { atMin: nowMin(s) }; write(s); } },
     approveExemption() { const s = read(); if (!s.actions.exempt) { s.actions.exempt = { atMin: nowMin(s) }; write(s); } },
     reissueGuidance() { const s = read(); if (!s.actions.reissue) { s.actions.reissue = { atMin: nowMin(s) }; write(s); } },
   };

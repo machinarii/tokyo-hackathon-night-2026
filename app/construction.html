@@ -93,17 +93,27 @@ window.renderPage = function (st, UI) {
     </article>`
     : `<p class="hint">${em ? UI.L('T+68 に緊急支保工の発注が発生し、凍結との競合チェックが走ります。', 'At T+68 an emergency shoring order fires and is checked against active freezes.') : UI.L('発注は平時フローで処理中。緊急時はここに凍結照合付きの発注が並びます。', 'Orders flow through the normal process. In an emergency they appear here with freeze pre-checks.')}</p>`;
 
-  // own sites
+  // own sites — securing checks are control actions the engineer performs
+  const CHECKS = [['crane', 'クレーン', 'Crane'], ['scaffold', '足場', 'Scaffold'], ['fence', '仮囲い', 'Fencing']];
   document.getElementById('sites').innerHTML = D.sites.map((s) => {
     const inZone = em && st.t >= SIM.T.HAZ_RERUN && D.inHazard(s);
-    const secured = em && st.tf >= 13 && s.crane;
+    const done = (k) => st.actionAt(`flag_sec_${s.id}_${k}`) !== null;
+    const secured = CHECKS.every(([k]) => done(k));
     return `<div class="loop ${inZone && !secured ? 'is-conflict' : ''}">
       <span class="co">${s.id}</span>
       <span class="what"><span class="ja">${UI.esc(UI.lang === 'en' ? s.name : s.ja)}</span><span class="en">${s.phase}${s.crane ? ' · crane' : ''}</span></span>
       <span class="right"><span class="loopstat ${inZone ? (secured ? 'ok' : 'conflict') : 'ok'}">
-        ${inZone ? (secured ? UI.L('固定済', 'SECURED') : UI.L('固定作業中', 'SECURING')) : em ? UI.L('域外', 'CLEAR') : UI.L('稼働中', 'ACTIVE')}</span></span>
+        ${inZone ? (secured ? UI.L('固定済', 'SECURED') : UI.L('要固定', 'SECURE NOW')) : em ? UI.L('域外', 'CLEAR') : UI.L('稼働中', 'ACTIVE')}</span></span>
+      ${inZone && !secured ? `<span class="lifecycle secure-checks">
+        ${CHECKS.map(([k, ja, en]) => done(k)
+          ? `<button class="btn done">✓ ${UI.L(ja, en)}</button>`
+          : `<button class="btn" data-sec="${s.id}" data-k="${k}">${UI.L(ja, en)}</button>`).join('')}
+      </span>` : ''}
     </div>`;
   }).join('');
+  document.querySelectorAll('[data-sec]').forEach((b) => {
+    b.addEventListener('click', () => window.RENKEI_SIM.setFlag(`sec_${b.dataset.sec}_${b.dataset.k}`));
+  });
 };
 </script>
 </body>

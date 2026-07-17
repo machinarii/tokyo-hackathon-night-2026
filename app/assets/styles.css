@@ -262,6 +262,9 @@ section + section { margin-top: var(--s-xl); }
 .prow .nm { font-weight: 700; font-size: var(--t-md); line-height: 1.35; }
 .prow .nm .id { font-family: var(--disp); font-size: var(--t-xs); color: var(--tx-dim); letter-spacing: 0.1em; margin-right: 0.4em; }
 .prow .meta { grid-column: 1; font-size: var(--t-xs); color: var(--tx-dim); display: flex; gap: var(--s-sm); flex-wrap: wrap; }
+.prow .meta .neg, .plist.table .prow .meta span .neg { color: var(--accent-bright); font-weight: 700; }
+.secure-checks { display: flex; gap: var(--s-2xs); flex-wrap: wrap; }
+.secure-checks .btn { min-height: 36px; padding: 0.25rem 0.6rem; font-size: var(--t-xs); }
 .prow .astrip { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 .prow.dim { opacity: 0.35; }
 @media (min-width: 768px) {
@@ -354,7 +357,7 @@ section + section { margin-top: var(--s-xl); }
 }
 .loop .what { min-width: 0; }
 .loop .what .ja { font-size: var(--t-sm); font-weight: 700; }
-.loop .what .en { font-family: var(--disp); font-size: 0.625rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tx-dim); }
+.loop .what .en { display: block; font-family: var(--disp); font-size: 0.625rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tx-dim); }
 .loop .right { display: flex; align-items: center; gap: var(--s-sm); }
 .lifecycle { grid-column: 2; display: flex; gap: 3px; flex-wrap: wrap; }
 .lc {

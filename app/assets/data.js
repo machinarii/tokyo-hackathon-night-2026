@@ -126,8 +126,25 @@
     { key: 'ops', label: 'Operations',     ja: '運営',     initial: 'O' },
   ];
 
+  // Estimated value markdown for assets inside the hazard zone (deterministic:
+  // flood depth × liquefaction). Drives value/contract impact across screens.
+  function impactPct(b) {
+    return Math.min(15, Math.round(3 + b.flood * 1.2 + (b.liq === 'high' ? 4 : b.liq === 'med' ? 2 : 0)));
+  }
+
   function verdicts(b, emergency, hazardHit) {
     const v = {};
+    if (emergency && hazardHit) {
+      const pct = impactPct(b);
+      v.pm = ['red', `推定資産価値 ▼${pct}% (震災影響・暫定)`, `Est. value ▼${pct}% (quake impact, provisional)`];
+      v.con = ['yellow', '不可抗力条項 発動 — 更新交渉 一時停止', 'Force-majeure clause invoked — renewals paused'];
+      v.risk = ['red', `多重ハザード顕在化 — 資産${b.valueOku}億円`, `Hazard exposure realized — ¥${b.valueOku}00M at risk`];
+      v.haz = ['red', '震度6弱域内 — 即時点検対象 (M6.5)', 'Inside JMA 6- intensity zone — immediate inspection (M6.5)'];
+      v.ops = b.id === 'B-07'
+        ? ['red', '被害報告 未確定 · 点検要員 割当中', 'Damage unconfirmed · inspectors being assigned']
+        : ['yellow', '被害点検 実施中', 'Damage inspection underway'];
+      return v;
+    }
     v.pm = b.noiYield < 3.0 || b.trend < -1.2
       ? ['red', `NOI ${b.noiYield}% · 稼働率トレンド ${b.trend}pt/年`, `NOI ${b.noiYield}% · occupancy trend ${b.trend}pt/yr`]
       : b.occupancy < 88 || b.trend < -0.4
@@ -205,7 +222,7 @@
 
   window.RENKEI_DATA = {
     buildings, sites, shipments,
-    AGENTS, verdicts, worst, STATUS_RANK,
+    AGENTS, verdicts, worst, STATUS_RANK, impactPct,
     HAZARD_POLY, EPICENTER, pointInPoly,
     INTAKE, OOD_HYPOTHESIS,
     inHazard(e) { return pointInPoly(e.x, e.y, HAZARD_POLY); },

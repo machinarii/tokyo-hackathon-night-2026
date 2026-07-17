@@ -59,6 +59,19 @@
       </section>
 
       <section>
+        <div class="sect-head"><h2>Scenario</h2><span class="ja">シナリオ予定表 — 各警報はUCA表に遡る</span></div>
+        <div class="evlog">
+          <div class="ev"><span class="t">T+00:00</span><span class="k alarm">警報</span><span class="m">M6.5 検知 → 本部長が緊急体制を宣言 (CA-1)</span></div>
+          <div class="ev"><span class="t">T+00:02</span><span class="k agent">AI</span><span class="m">ハザード再評価 — 域内資産が赤へ・資産価値/契約に暫定影響</span></div>
+          <div class="ev"><span class="t">T+00:34</span><span class="k ood">OOD</span><span class="m">分類外クラスタ検出 (semantic OOD)</span></div>
+          <div class="ev"><span class="t">T+01:00</span><span class="k uca">UCA</span><span class="m">UCA-2: B-07 第一報 期限超過 → 建設へ自動再ルート</span></div>
+          <div class="ev"><span class="t">T+01:08</span><span class="k uca">UCA</span><span class="m">UCA-4: 緊急発注 × 発注凍結 の競合 → 本社裁定</span></div>
+          <div class="ev"><span class="t">T+01:30</span><span class="k uca">UCA</span><span class="m">UCA-5: PM指示のプロセスモデル不整合 → 再発出</span></div>
+          <div class="ev"><span class="t">T+02:00</span><span class="k ok">解決</span><span class="m">段階的解除 → 事後レポート自動生成</span></div>
+        </div>
+      </section>
+
+      <section>
         <details class="stpa">
           <summary>STPA 分析 — 本ダッシュボードの警報根拠 (UCA表)</summary>
           <div class="inner">
@@ -144,6 +157,8 @@
 
   window.renderPage = function (st, UI) {
     const em = st.mode === 'emergency' || st.mode === 'standdown';
+    const hazLive = em && st.t >= SIM.T.HAZ_RERUN;
+    const isHit = (b) => hazLive && D.inHazard(b);
     const btn = document.getElementById('triggerBtn');
     if (st.mode === 'normal' || st.mode === 'confirm') { btn.textContent = UI.L('M6.5 地震をシミュレート', 'Simulate M6.5 Earthquake'); btn.disabled = st.mode === 'confirm'; }
     else if (st.mode === 'emergency') { btn.textContent = st.allResolved ? UI.L('段階的解除 STAND-DOWN', 'STAND-DOWN') : UI.L('対応進行中…', 'Response in progress…'); btn.disabled = !st.allResolved; }
@@ -162,7 +177,7 @@
       { v: reds, k: UI.L('赤判定 資産', 'red assets'), cls: 'is-alarm' },
       { v: st.intake.length, k: UI.L('構造化済み報告', 'structured reports'), cls: '' },
       { v: st.oodReady ? D.OOD_HYPOTHESIS.count : 0, k: UI.L('分類外クラスタ', 'OOD clusters'), cls: st.oodReady ? 'is-warn' : '' },
-      { v: yels, k: UI.L('黄判定 資産', 'yellow assets'), cls: 'is-warn' },
+      { v: '▼' + Math.round(B.reduce((s, b) => s + (isHit(b) ? b.valueOku * D.impactPct(b) / 100 : 0), 0)) + UI.L('億円', ''), k: UI.L('推定資産影響 (暫定)', 'est. value impact (prov.)'), cls: hazLive ? 'is-alarm' : '' },
     ] : [
       { v: reds, k: UI.L('赤判定 資産', 'red assets'), cls: reds ? 'is-alarm' : 'is-ok' },
       { v: yels, k: UI.L('黄判定 資産', 'yellow assets'), cls: 'is-warn' },
@@ -187,7 +202,7 @@
       const vs = UI.verdictsFor(b, st);
       return `<button class="prow ${selected === b.id ? 'sel' : ''}" data-b="${b.id}">
         <span class="nm"><span class="id">${b.id}</span>${UI.esc(UI.lang === 'en' ? b.name : b.ja)}</span>
-        <span class="meta"><span>${b.ward} · ${UI.L(b.cls + '級', 'Class ' + b.cls)}</span><span>${UI.L('稼働', 'Occ')} ${b.occupancy}%</span><span>NOI ${b.noiYield}%</span></span>
+        <span class="meta"><span>${b.ward} · ${UI.L(b.cls + '級', 'Class ' + b.cls)}</span><span>${UI.L('稼働', 'Occ')} ${b.occupancy}%</span><span>${isHit(b) ? `<span class="neg">▼${D.impactPct(b)}%</span> ` : ''}${b.valueOku}${UI.L('億円', ' oku')}</span></span>
         ${UI.astrip(vs, UI.disagreement(vs))}
       </button>`;
     }).join('') + `<p class="hint">${UI.L(`…ほか ${B.length - 14} 棟 (ステータス順)。チャットで横断質問できます。`, `…plus ${B.length - 14} more, sorted by status. Ask the agents for cross-cutting queries.`)}</p>`;
@@ -197,11 +212,15 @@
     const b = B.find((x) => x.id === selected) || B[0];
     const vs = UI.verdictsFor(b, st);
     document.getElementById('detail').innerHTML = `<div class="detail">
-      <div class="hd"><h3>${UI.esc(UI.lang === 'en' ? b.name : b.ja)}</h3><span class="ja-sub">${UI.esc(UI.lang === 'en' ? b.ja : b.name)} · ${b.ward} · ${UI.L(b.cls + '級', 'Class ' + b.cls)} · ${UI.L(`資産 ${b.valueOku}億円`, `¥${(b.valueOku / 10).toFixed(1)}B`)}</span></div>
+      <div class="hd"><h3>${UI.esc(UI.lang === 'en' ? b.name : b.ja)}</h3><span class="ja-sub">${UI.esc(UI.lang === 'en' ? b.ja : b.name)} · ${b.ward} · ${UI.L(b.cls + '級', 'Class ' + b.cls)} · ${isHit(b)
+        ? UI.L(`資産 ${b.valueOku}億円 → 推定 ${Math.round(b.valueOku * (1 - D.impactPct(b) / 100))}億円 (▼${D.impactPct(b)}%)`,
+               `Value ¥${(b.valueOku / 10).toFixed(1)}B → est. ¥${(b.valueOku * (1 - D.impactPct(b) / 100) / 10).toFixed(1)}B (▼${D.impactPct(b)}%)`)
+        : UI.L(`資産 ${b.valueOku}億円`, `¥${(b.valueOku / 10).toFixed(1)}B`)}</span></div>
       <div class="slices">
         <div class="slice"><span class="label">契約 Contract</span>
           <dl><dt>${UI.L('管理委託', 'BM vendor')}</dt><dd>${b.contract.vendor}</dd>
-          <dt>${UI.L('更新まで', 'Renewal in')}</dt><dd class="${b.contract.renewalDays < 30 ? 'bad' : b.contract.renewalDays < 90 ? 'warn' : ''}">${b.contract.renewalDays}${UI.L('日', 'd')}</dd>
+          <dt>${UI.L('更新まで', 'Renewal in')}</dt><dd class="${isHit(b) ? 'warn' : b.contract.renewalDays < 30 ? 'bad' : b.contract.renewalDays < 90 ? 'warn' : ''}">${isHit(b) ? UI.L('交渉停止', 'paused') : b.contract.renewalDays + UI.L('日', 'd')}</dd>
+          <dt>${UI.L('災害条項', 'Disaster clause')}</dt><dd class="${isHit(b) ? 'bad' : ''}">${isHit(b) ? UI.L('不可抗力 発動', 'force majeure') : '—'}</dd>
           <dt>${UI.L('支払', 'Payment')}</dt><dd class="${b.contract.payment === 'overdue' ? 'bad' : b.contract.payment === 'pending' ? 'warn' : ''}">${UI.L({ paid: '済', pending: '確認中', overdue: '遅延' }[b.contract.payment], b.contract.payment)}</dd></dl></div>
         <div class="slice"><span class="label">収益 ROI</span>
           <dl><dt>${UI.L('稼働率', 'Occupancy')}</dt><dd>${b.occupancy}% ${UI.spark(b.spark)}</dd>
