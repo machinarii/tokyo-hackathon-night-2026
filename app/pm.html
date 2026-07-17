@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PM テナント統括 — 連携 RENKEI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,400;10..72,600;10..72,700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-role="pm" data-mode="normal">
+
+<main class="wrap">
+  <div class="pagehead">
+    <h1>プロパティマネジメント</h1>
+    <span class="en">PM Tenant Coordinator</span>
+    <span class="spacer"></span>
+    <span class="ja-sub">クロス回路: <b>BMの建物状態</b>を自画面で常時参照</span>
+  </div>
+
+  <div id="ticker"></div>
+
+  <section id="mismatchSect" hidden>
+    <div class="sect-head"><h2>Process-Model Check</h2><span class="ja">指示前提と最新状態の整合 — UCA-5 監視</span></div>
+    <div id="flaws"></div>
+  </section>
+
+  <section>
+    <div class="sect-head"><h2>Guidance vs Live Status</h2><span class="ja">発出済みテナント指示と建物状態</span></div>
+    <div class="loops" id="guidance"></div>
+  </section>
+
+  <section>
+    <div class="sect-head"><h2>Tenant Reports</h2><span class="ja">テナント発 報告 (構造化済み)</span></div>
+    <div id="intake"></div>
+  </section>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/map.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+window.renderPage = function (st, UI) {
+  const D = window.RENKEI_DATA, SIM = window.RENKEI_SIM;
+  const em = st.mode === 'emergency' || st.mode === 'standdown';
+  const reissued = st.actionAt('reissue') !== null;
+  const mismatch = em && st.t >= SIM.T.MISMATCH && !reissued;
+
+  const tallyDone = Math.min(100, Math.round((st.tf / 120) * 78));
+  document.getElementById('ticker').innerHTML = UI.ticker(em ? [
+    { v: mismatch ? 1 : 0, k: UI.L('指示の前提ズレ', 'stale guidance'), cls: mismatch ? 'is-alarm' : 'is-ok' },
+    { v: tallyDone + '%', k: UI.L('安否確認 回収率', 'safety check-ins'), cls: tallyDone < 60 ? 'is-warn' : 'is-ok' },
+    { v: Math.max(0, 120 - Math.floor(st.tf)) + UI.L('分', 'm'), k: UI.L('集計期限まで', 'to tally deadline'), cls: st.tf > 100 ? 'is-alarm' : '' },
+    { v: st.intake.filter((i) => i.src.includes('テナント')).length, k: UI.L('テナント報告', 'tenant reports') },
+  ] : [
+    { v: 412, k: UI.L('入居テナント', 'tenants housed') },
+    { v: 0, k: UI.L('未回答 問い合わせ', 'open inquiries'), cls: 'is-ok' },
+    { v: 2, k: UI.L('今月の防災訓練', 'drills this month') },
+  ]);
+
+  document.getElementById('mismatchSect').hidden = !(em && st.t >= SIM.T.MISMATCH);
+  if (em && st.t >= SIM.T.MISMATCH) {
+    document.getElementById('flaws').innerHTML = UI.flawCards({ ...st, flaws: st.flaws.filter((f) => f.id === 'UCA-5') }, 'pm');
+    UI.wireFlawActions();
+  }
+
+  // guidance rows: instruction issued vs current BM status (the cross-company view)
+  const rows = [
+    { b: 'B-01', g: '通常勤務継続', base: '異常なし', now: em ? '設備停止 (軽微)' : '異常なし', ok: true },
+    { b: 'B-02', g: '館内待機', base: '異常なし', now: em && st.t >= 22 ? '内装落下 (中)' : '異常なし', ok: true },
+    { b: 'B-03', g: em && st.t >= 16 ? '低層階退避' : '館内待機', base: em && st.t >= 16 ? 'B1浸水 (重大)' : '異常なし', now: em && st.t >= 16 ? 'B1浸水 (重大)' : '異常なし', ok: true },
+    { b: 'B-07', g: reissued ? '低層階から退避' : '館内待機', base: reissued ? '外装損傷・浸水' : '異常なし',
+      now: em && st.t >= SIM.T.MISMATCH ? '外装損傷 HIGH · 浸水' : em && st.t >= 4 ? '外装損傷 報告あり' : '異常なし',
+      ok: !mismatch },
+  ];
+  document.getElementById('guidance').innerHTML = rows.map((r) => `
+    <div class="loop ${r.ok ? '' : 'is-overdue'}">
+      <span class="co">${r.b}</span>
+      <span class="what"><span class="ja">${UI.L(`指示「${r.g}」`, `Guidance "${r.g}"`)} <span style="color:var(--tx-dim)">— ${UI.L('前提', 'assumed')}: ${r.base}</span></span>
+        <span class="en">live status: ${UI.esc(r.now)}</span></span>
+      <span class="right"><span class="loopstat ${r.ok ? 'ok' : 'overdue'}">${r.ok ? UI.L('整合', 'CONSISTENT') : UI.L('前提ズレ', 'STALE')}</span></span>
+      ${r.ok ? '' : `<span class="lifecycle"><span class="lc now">${UI.L('あなたの直近指示は建物状態Xを前提 — 現在はY', 'Your last instruction assumed state X — state is now Y')}</span></span>`}
+    </div>`).join('');
+
+  document.getElementById('intake').innerHTML = UI.intakeFeed(
+    { ...st, intake: st.intake.filter((i) => i.src.includes('テナント') || i.rec.b.startsWith('B')) }, 5);
+};
+</script>
+</body>
+</html>

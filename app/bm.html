@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BM 防災センター — 連携 RENKEI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,400;10..72,600;10..72,700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-role="bm" data-mode="normal">
+
+<main class="wrap">
+  <div class="pagehead">
+    <h1>ビルマネジメント 防災センター</h1>
+    <span class="en">BM Dispatcher</span>
+    <span class="spacer"></span>
+    <span class="ja-sub">最重要フィードバック: <b>60分以内の被害第一報</b></span>
+  </div>
+
+  <div id="ticker"></div>
+
+  <section>
+    <div class="sect-head"><h2>Triage Queue</h2><span class="ja">点検トリアージ — 震度×脆弱性×テナント数で自動順位付け</span></div>
+    <p class="hint" id="triagehint" style="padding-top:0">深刻度をワンタップで第一報として送信 — 電話の自由文ではなく構造化報告が回路を守ります。</p>
+    <div class="triage" id="triage"></div>
+  </section>
+
+  <section>
+    <div class="sect-head"><h2>Field Intake</h2><span class="ja">現地からの生報告 → 構造化 (AI)</span></div>
+    <div id="intake"></div>
+  </section>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/map.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+window.renderPage = function (st, UI) {
+  const D = window.RENKEI_DATA, SIM = window.RENKEI_SIM;
+  const em = st.mode === 'emergency' || st.mode === 'standdown';
+
+  // triage ranking: hazard-zone hit × vulnerability (liq/flood) × tenants
+  const scored = D.buildings.map((b) => {
+    const hit = em && st.t >= SIM.T.HAZ_RERUN && D.inHazard(b);
+    const score = (hit ? 100 : 0) + (b.liq === 'high' ? 30 : b.liq === 'med' ? 12 : 0) + b.flood * 4 + b.tenants;
+    return { b, hit, score };
+  }).sort((a, x) => x.score - a.score);
+
+  const reported = (id) => st.actionAt('report_' + id) !== null ||
+    (['B-01', 'B-03', 'B-02'].includes(id) && st.t >= { 'B-01': 10, 'B-03': 16, 'B-02': 22 }[id]);
+
+  const doneCount = scored.filter((x) => reported(x.b.id)).length;
+  document.getElementById('ticker').innerHTML = UI.ticker(em ? [
+    { v: scored.filter((x) => x.hit).length, k: UI.L('影響圏内 建物', 'buildings in zone'), cls: 'is-alarm' },
+    { v: doneCount, k: UI.L('第一報 受領', 'first reports in'), cls: 'is-ok' },
+    { v: Math.max(0, Math.ceil(SIM.T.B07_DEADLINE - st.tf)), k: UI.L('第一報期限まで(分)', 'min to report deadline'), cls: st.tf > 45 ? 'is-alarm' : 'is-warn' },
+    { v: st.intake.length, k: UI.L('現地報告 構造化済', 'reports structured') },
+  ] : [
+    { v: 30, k: UI.L('担当建物', 'buildings managed') },
+    { v: 1, k: UI.L('未解決 漏水報告', 'open leak report'), cls: 'is-warn' },
+    { v: 4, k: UI.L('今週の定期点検', 'inspections this week') },
+  ]);
+
+  const top = em ? scored.slice(0, 8) : scored.slice(0, 5);
+  document.getElementById('triagehint').hidden = !em;
+  document.getElementById('triage').innerHTML = top.map((x, i) => {
+    const b = x.b;
+    const done = reported(b.id);
+    const remaining = SIM.T.B07_DEADLINE - st.tf;
+    return `<div class="tri ${i === 0 && em ? 'p1' : ''} ${done ? 'reported' : ''}">
+      <span class="rank num">${i + 1}</span>
+      <span class="who">
+        <span class="nm">${b.id} ${UI.esc(UI.lang === 'en' ? b.name : b.ja)}</span>
+        <span class="why">${x.hit ? UI.L('震度6弱域 · ', 'in zone · ') : ''}${UI.L(`液状化${{ low: '低', med: '中', high: '高' }[b.liq]}`, `liq ${b.liq}`)} · ${UI.L('浸水', 'flood ')}${b.flood}m · ${UI.L(`テナント${b.tenants}社`, `${b.tenants} tenants`)}</span>
+      </span>
+      ${em ? (done
+        ? `<span class="loopstat ok">${UI.L('報告済', 'REPORTED')} T+${UI.fmtT(st.actionAt('report_' + b.id) ?? ({ 'B-01': 10, 'B-03': 16, 'B-02': 22 }[b.id] || 0))}</span>`
+        : `<span class="report-btns">
+            ${UI.ring(remaining, SIM.T.B07_DEADLINE)}
+            <button class="btn" data-rep="${b.id}" data-sev="${UI.L('無被害', 'no damage')}">${UI.L('無被害', 'None')}</button>
+            <button class="btn" data-rep="${b.id}" data-sev="${UI.L('軽微', 'minor')}">${UI.L('軽微', 'Minor')}</button>
+            <button class="btn primary" data-rep="${b.id}" data-sev="${UI.L('重大', 'severe')}">${UI.L('重大', 'Severe')}</button>
+          </span>`)
+        : `<span class="loopstat waiting">${UI.L('平時巡回', 'routine patrol')}</span>`}
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-rep]').forEach((btn) => {
+    btn.addEventListener('click', () => window.RENKEI_SIM.submitReport(btn.dataset.rep, btn.dataset.sev));
+  });
+
+  document.getElementById('intake').innerHTML = UI.intakeFeed(st, 6);
+};
+</script>
+</body>
+</html>

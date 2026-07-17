@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>調達物流 — 連携 RENKEI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,400;10..72,600;10..72,700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-role="procurement" data-mode="normal">
+
+<main class="wrap">
+  <div class="pagehead">
+    <h1>調達物流</h1>
+    <span class="en">Procurement / Logistics Controller</span>
+    <span class="spacer"></span>
+    <span class="ja-sub">凍結は<b>スコープ付きオブジェクト</b> — ポリゴン×品目×除外リスト</span>
+  </div>
+
+  <div id="ticker"></div>
+
+  <div class="grid-2">
+    <div>
+      <section>
+        <div class="sect-head"><h2>Freeze Object</h2><span class="ja">発注凍結の定義 — 監査可能なオブジェクト</span></div>
+        <div id="freeze"></div>
+      </section>
+
+      <section>
+        <div class="sect-head"><h2>Exemption Orders Against My Freeze</h2><span class="ja">凍結に対する除外発注 — 建設との緊張を両画面で可視化</span></div>
+        <div id="exempts"></div>
+      </section>
+    </div>
+
+    <div class="sticky-col">
+      <section style="margin-top:0">
+        <div class="sect-head"><h2>Freeze Scope</h2><span class="ja">凍結ポリゴン</span></div>
+        <div class="mapbox" id="map"></div>
+      </section>
+      <section>
+        <div class="sect-head"><h2>In-Transit</h2><span class="ja">輸送中 20便</span><span class="count" id="shipcount"></span></div>
+        <div class="shiplist" id="ships"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/map.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+window.renderPage = function (st, UI) {
+  const D = window.RENKEI_DATA, SIM = window.RENKEI_SIM;
+  const em = st.mode === 'emergency' || st.mode === 'standdown';
+  const exempt = st.actionAt('exempt') !== null;
+  const orderLive = em && st.t >= SIM.T.ORDER;
+
+  const frozen = em ? D.shipments.filter((s) => D.inHazard(s)).length : 0;
+  document.getElementById('ticker').innerHTML = UI.ticker(em ? [
+    { v: frozen, k: UI.L('凍結 停止中', 'frozen shipments'), cls: 'is-warn' },
+    { v: 20 - frozen, k: UI.L('継続 輸送中', 'still moving'), cls: 'is-ok' },
+    { v: orderLive ? 1 : 0, k: UI.L('除外発注 (建設)', 'exemption orders'), cls: orderLive && !exempt ? 'is-alarm' : orderLive ? 'is-ok' : '' },
+    { v: '§4', k: UI.L('BCP 除外規定 適用中', 'BCP exemption active') },
+  ] : [
+    { v: 20, k: UI.L('輸送中', 'in transit') },
+    { v: 0, k: UI.L('凍結中', 'frozen'), cls: 'is-ok' },
+    { v: 3, k: UI.L('本日 納品予定', 'deliveries today') },
+  ]);
+
+  document.getElementById('freeze').innerHTML = em ? `
+    <div class="freeze-obj">
+      <span class="fk">FREEZE-001 · ${UI.L('発令 T+01 · 発令者: 調達物流', 'issued T+01 · owner: Procurement')}</span>
+      <ul>
+        <li>${UI.L('範囲: 湾岸ポリゴン (震度6弱域 — 地図の点線)', 'Scope: bay-area polygon (intensity zone — dotted on map)')}</li>
+        <li>${UI.L('品目: 全建材・設備 (鋼材 / 生コン / 内装 / 設備)', 'Categories: all materials & equipment (steel / concrete / interior / equipment)')}</li>
+        <li class="exempt">${UI.L('除外: 人命関連の緊急修繕資材 — BCP §4 (建設会社の判断で発注可)', 'Exempt: life-safety repair materials — BCP §4 (Construction may order on own authority)')}</li>
+        <li>${UI.L('解除条件: 本社の段階的解除宣言', "Release: HQ's staged stand-down declaration")}</li>
+      </ul>
+      <p class="hint" style="padding:0">${UI.L('凍結が「広すぎる」= BCPが明示する除外まで塞ぐこと (UCA-4)。除外リストがこのオブジェクトに刻まれているため、建設の緊急発注は驚きではなく管理された緊張になります。',
+        "A freeze that's \"too broad\" blocks even the exemptions the BCP mandates (UCA-4). Because the exemption list lives on this object, Construction's emergency order becomes a managed tension, not a surprise.")}</p>
+    </div>`
+    : `<p class="hint">${UI.L('現在アクティブな凍結はありません。緊急時、凍結はポリゴン+品目+除外リストのオブジェクトとしてここに現れます。', 'No active freeze. In an emergency the freeze appears here as a polygon + categories + exemption-list object.')}</p>`;
+
+  document.getElementById('exempts').innerHTML = orderLive ? `
+    <article class="flaw ${exempt ? 'resolved' : ''}">
+      <div class="top"><span class="uca">UCA-4</span><span class="ttl">${UI.L('建設会社: 緊急支保工 40t — FREEZE-001 対象ベンダー', 'Construction: emergency shoring 40t — vendor under FREEZE-001')}</span></div>
+      <p class="diag">${exempt
+        ? UI.L('本社裁定: 除外承認。この発注はあなたの凍結の「管理された例外」として監査ログに記録されました。', "HQ arbitration: exemption approved. The order is logged as a managed exception to your freeze.")
+        : UI.L('あなたの凍結に対する除外発注が発生。BCP §4 の除外候補ですが、裁定権限は本社。この画面と建設画面の両方に同時表示されています — 数時間後の電話ではなく、いま。', "An exemption order was placed against your freeze. It qualifies under BCP §4, but arbitration authority sits with HQ. Shown on this screen and Construction's simultaneously — now, not by phone hours later.")}</p>
+      <div class="act">${exempt
+        ? `<button class="btn done">✓ ${UI.L('除外承認済 — 監査ログ記録', 'Exemption approved — audit logged')}</button>`
+        : `<button class="btn ghost" disabled>${UI.L('本社の裁定待ち', 'Awaiting HQ arbitration')}</button>`}</div>
+    </article>`
+    : `<p class="hint">${UI.L('除外発注はありません。', 'No exemption orders.')}</p>`;
+
+  window.RENKEI_MAP.render(document.getElementById('map'), {
+    emergency: em && st.t >= SIM.T.HAZ_RERUN,
+    freezeOutline: em,
+    statusOf: (b) => UI.statusOf(b, st),
+    onSelect: () => {},
+  });
+
+  const shown = D.shipments.slice(0, 12);
+  document.getElementById('shipcount').textContent = '20便';
+  document.getElementById('ships').innerHTML = shown.map((s) => {
+    const isFrozen = em && D.inHazard(s);
+    const isExempt = isFrozen && s.category === 'scaffold';
+    return `<div class="ship">
+      <span class="sid">${s.id}</span>
+      <span>${UI.esc(s.cargo)} <span style="color:var(--tx-dim)">→ ${UI.esc(s.destName)}</span></span>
+      <span class="st ${isExempt ? 'exempt' : isFrozen ? 'frozen' : 'moving'}">${isExempt ? UI.L('除外', 'EXEMPT') : isFrozen ? UI.L('停止', 'FROZEN') : `ETA ${s.etaMin}${UI.L('分', 'm')}`}</span>
+    </div>`;
+  }).join('');
+};
+</script>
+</body>
+</html>

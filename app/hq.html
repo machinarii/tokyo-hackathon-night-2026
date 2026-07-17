@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>本社 危機対策本部 — 連携 RENKEI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,400;10..72,600;10..72,700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-role="hq" data-mode="normal">
+
+<main class="wrap">
+  <div class="pagehead">
+    <h1>危機対策本部</h1>
+    <span class="en">HQ Crisis Commander</span>
+    <span class="spacer"></span>
+    <span class="ja-sub">この画面が答える問い: <b>「いま制御構造のどこが壊れているか」</b></span>
+  </div>
+
+  <div id="ticker"></div>
+
+  <div class="grid-2">
+    <div>
+      <section>
+        <div class="sect-head"><h2>Loop Health</h2><span class="ja">制御回路の健全性 — 動作・回路・期限</span></div>
+        <div id="loops"></div>
+      </section>
+
+      <section>
+        <div class="sect-head"><h2>Awaiting My Decision</h2><span class="ja">本部長の裁定待ち</span><span class="count" id="arbcount"></span></div>
+        <div id="flaws"></div>
+      </section>
+    </div>
+
+    <div class="sticky-col">
+      <section style="margin-top:0">
+        <div class="sect-head"><h2>Theater</h2><span class="ja">被災域と資産</span></div>
+        <div class="mapbox" id="map"></div>
+      </section>
+      <section>
+        <div class="sect-head"><h2>Escalation Log</h2><span class="ja">監査証跡</span></div>
+        <div id="evlog"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/map.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+window.renderPage = function (st, UI) {
+  const D = window.RENKEI_DATA, SIM = window.RENKEI_SIM;
+  const em = st.mode === 'emergency' || st.mode === 'standdown';
+
+  const overdue = st.channels.filter((c) => c.status === 'overdue').length;
+  const conflict = st.channels.filter((c) => c.status === 'conflict').length;
+  const waiting = st.flaws.filter((f) => f.action && !f.action.done && f.action.role === 'hq').length;
+  document.getElementById('ticker').innerHTML = UI.ticker(em ? [
+    { v: overdue, k: UI.L('期限超過 回路', 'overdue loops'), cls: overdue ? 'is-alarm' : 'is-ok' },
+    { v: conflict, k: UI.L('競合 制御動作', 'conflicting actions'), cls: conflict ? 'is-warn' : 'is-ok' },
+    { v: waiting, k: UI.L('裁定待ち', 'awaiting my decision'), cls: waiting ? 'is-alarm' : 'is-ok' },
+    { v: st.flaws.filter((f) => f.resolved).length, k: UI.L('解決済み欠陥', 'resolved flaws'), cls: 'is-ok' },
+  ] : [
+    { v: '—', k: UI.L('平時 — 監視のみ', 'steady state — monitoring'), cls: 'is-ok' },
+    { v: D.buildings.length, k: UI.L('監視資産', 'assets watched') },
+    { v: 5, k: UI.L('接続コントローラ', 'controllers online') },
+  ]);
+
+  document.getElementById('loops').innerHTML = em ? UI.loopRows(st, null)
+    : `<p class="hint">${UI.L('緊急モードで、全社の制御動作とフィードバック回路がライフサイクル付きでここに並びます。全体画面から M6.5 をシミュレートしてください。',
+      'In emergency mode every control action and feedback channel across the group lines up here with its lifecycle. Trigger the M6.5 from the Overview screen.')}</p>`;
+
+  const mine = st.flaws.filter((f) => f.action && f.action.role === 'hq');
+  document.getElementById('arbcount').textContent = mine.filter((f) => !f.action.done).length + UI.L(' 件', '');
+  document.getElementById('flaws').innerHTML = em ? UI.flawCards(st, 'hq') : `<p class="hint">${UI.L('裁定が必要な競合はありません。', 'No conflicts awaiting arbitration.')}</p>`;
+  UI.wireFlawActions();
+
+  window.RENKEI_MAP.render(document.getElementById('map'), {
+    emergency: em && st.t >= SIM.T.HAZ_RERUN,
+    statusOf: (b) => UI.statusOf(b, st),
+    shipments: false,
+    onSelect: (id) => { location.href = 'index.html#' + id; },
+  });
+
+  document.getElementById('evlog').innerHTML = UI.evlog(st, 18);
+};
+</script>
+</body>
+</html>

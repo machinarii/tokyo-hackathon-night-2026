@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>連携 RENKEI — 災害対応コパイロット</title>
+<meta name="description" content="STPA runtime disaster-response copilot for a real-estate group">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,400;10..72,600;10..72,700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-role="index" data-mode="normal">
+
+<main class="wrap">
+  <div class="pagehead">
+    <h1>ポートフォリオ全体</h1>
+    <span class="en">All-roles Overview</span>
+    <span class="spacer"></span>
+    <button class="btn primary" id="triggerBtn">M6.5 地震をシミュレート</button>
+  </div>
+
+  <div id="ticker"></div>
+
+  <div class="grid-2">
+    <div>
+      <section>
+        <div class="sect-head"><h2>Asset Map</h2><span class="ja">資産マップ · 30棟 / 10現場 / 20輸送</span></div>
+        <div class="mapbox" id="map"></div>
+      </section>
+
+      <section>
+        <div class="sect-head"><h2>Portfolio</h2><span class="ja">物件一覧 — 5エージェント判定</span>
+          <span class="count" id="pcount"></span></div>
+        <div class="plist table" id="plist"></div>
+      </section>
+    </div>
+
+    <div class="sticky-col">
+      <section style="margin-top:0">
+        <div class="sect-head"><h2>Property Detail</h2><span class="ja">物件詳細 · 3スライス</span></div>
+        <div id="detail"></div>
+      </section>
+
+      <section id="emgcol" hidden>
+        <div class="sect-head"><h2>Control Flaws</h2><span class="ja">制御欠陥 — STPAランタイム監視</span></div>
+        <div id="flaws"></div>
+      </section>
+
+      <section>
+        <div class="sect-head"><h2>Role Screens</h2><span class="ja">役割別画面 — 各コントローラのプロセスモデル</span></div>
+        <div class="rolecards">
+          <a class="rolecard" href="hq.html"><span class="r-en">HQ Commander</span><span class="r-ja">本社 危機対策本部</span><span class="r-q">「いま制御構造のどこが壊れているか？」</span></a>
+          <a class="rolecard" href="bm.html"><span class="r-en">BM Dispatcher</span><span class="r-ja">ビルマネジメント 防災センター</span><span class="r-q">トリアージ順・60分第一報・ワンタップ報告</span></a>
+          <a class="rolecard" href="pm.html"><span class="r-en">PM Tenant Coordinator</span><span class="r-ja">プロパティマネジメント</span><span class="r-q">テナント指示と建物状態の整合を常時監視</span></a>
+          <a class="rolecard" href="construction.html"><span class="r-en">Construction Engineer</span><span class="r-ja">建設会社 構造チーム</span><span class="r-q">現地確認インボックス・凍結チェック付き発注</span></a>
+          <a class="rolecard" href="procurement.html"><span class="r-en">Procurement Controller</span><span class="r-ja">調達物流</span><span class="r-q">凍結をスコープ付きオブジェクトとして管理</span></a>
+        </div>
+      </section>
+
+      <section>
+        <details class="stpa">
+          <summary>STPA 分析 — 本ダッシュボードの警報根拠 (UCA表)</summary>
+          <div class="inner">
+            <p>すべての警報は設計時STPA分析のUCA（非安全制御動作）に遡ります。安全分析はPDFではなく、実行されています。</p>
+            <table>
+              <tr><th>UCA</th><th>制御動作</th><th>ガイドワード</th><th>ランタイム監視</th></tr>
+              <tr><td>UCA-1</td><td>緊急体制宣言 (本社)</td><td>遅すぎる</td><td>検知後30分以内に宣言なければ警告</td></tr>
+              <tr><td>UCA-2</td><td>被害第一報 (BM→本社)</td><td>提供されない</td><td>60分期限の超過 → 建設へ自動エスカレーション</td></tr>
+              <tr><td>UCA-3</td><td>安否集計 (PM→本社)</td><td>遅すぎる</td><td>120分期限の監視</td></tr>
+              <tr><td>UCA-4</td><td>発注凍結 (調達) × 緊急発注 (建設)</td><td>競合</td><td>凍結対象への発注を発注時点で検出 → 本社裁定</td></tr>
+              <tr><td>UCA-5</td><td>テナント指示 (PM)</td><td>誤った前提で提供</td><td>指示前提の建物状態と最新報告の差分を監視</td></tr>
+            </table>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <section id="aasect" hidden>
+    <div class="sect-head"><h2>After-Action</h2><span class="ja">事後レポート — 監査証跡から自動生成</span></div>
+    <div class="detail" id="aa"></div>
+  </section>
+
+  <section id="logsect" hidden>
+    <div class="sect-head"><h2>Escalation Log</h2><span class="ja">エスカレーションログ · 監査証跡</span></div>
+    <div id="evlog"></div>
+  </section>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/map.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  const D = window.RENKEI_DATA, SIM = window.RENKEI_SIM;
+  let selected = location.hash ? location.hash.slice(1) : 'B-07';
+
+  const SD_ITEMS = [
+    ['調達フリーズを解除', 'Unfreeze all POs'],
+    ['全インシデントをクローズ', 'Close all incidents'],
+    ['テナントへ安全通報', 'All-clear to tenants'],
+  ];
+  let sdChecks = [false, false, false];
+
+  function openStanddown(UI) {
+    sdChecks = [false, false, false];
+    renderStanddown(UI);
+  }
+  function renderStanddown(UI) {
+    let veil = document.getElementById('sdVeil');
+    if (!veil) {
+      document.body.insertAdjacentHTML('beforeend', '<div class="confirm-veil" id="sdVeil" role="dialog" aria-modal="true"><div class="confirm-box" id="sdBox"></div></div>');
+      veil = document.getElementById('sdVeil');
+    }
+    const done = sdChecks.filter(Boolean).length;
+    document.getElementById('sdBox').innerHTML = `
+      <span class="k">${UI.L('段階的解除 — 制御動作 CA-7 · 所有者: 本社', 'Stand-down — control action CA-7 · owner: HQ')}</span>
+      <h2>${UI.L('解除チェックリスト', 'Stand-down checklist')} <span class="num">${done}/${SD_ITEMS.length}</span></h2>
+      ${SD_ITEMS.map(([ja, en], i) => `
+        <button class="btn ${sdChecks[i] ? 'ok' : ''}" data-sd="${i}" style="justify-content:flex-start">
+          ${sdChecks[i] ? '✓' : '○'} ${UI.L(ja, en)}</button>`).join('')}
+      <div class="row">
+        <button class="btn" id="sdCancel">${UI.L('戻る', 'Back')}</button>
+        <button class="btn primary" id="sdGo" ${done < SD_ITEMS.length ? 'disabled' : ''}>${UI.L('解除を宣言', 'DECLARE STAND-DOWN')}</button>
+      </div>`;
+    veil.querySelectorAll('[data-sd]').forEach((b) => b.addEventListener('click', () => {
+      sdChecks[+b.dataset.sd] = !sdChecks[+b.dataset.sd]; renderStanddown(UI);
+    }));
+    document.getElementById('sdCancel').addEventListener('click', () => veil.remove());
+    document.getElementById('sdGo').addEventListener('click', () => { veil.remove(); SIM.standDown(); });
+  }
+
+  document.getElementById('triggerBtn').addEventListener('click', () => {
+    const st = SIM.state();
+    if (st.mode === 'normal') SIM.requestEmergency();
+    else if (st.mode === 'emergency' && st.allResolved) openStanddown(window.RENKEI_UI);
+    else if (st.mode === 'standdown') SIM.reset();
+  });
+
+  window.renderPage = function (st, UI) {
+    const em = st.mode === 'emergency' || st.mode === 'standdown';
+    const btn = document.getElementById('triggerBtn');
+    if (st.mode === 'normal' || st.mode === 'confirm') { btn.textContent = UI.L('M6.5 地震をシミュレート', 'Simulate M6.5 Earthquake'); btn.disabled = st.mode === 'confirm'; }
+    else if (st.mode === 'emergency') { btn.textContent = st.allResolved ? UI.L('段階的解除 STAND-DOWN', 'STAND-DOWN') : UI.L('対応進行中…', 'Response in progress…'); btn.disabled = !st.allResolved; }
+    else { btn.textContent = UI.L('平時に戻す RESET', 'RESET'); btn.disabled = false; }
+
+    // ticker
+    const B = D.buildings;
+    const reds = B.filter((b) => UI.statusOf(b, st) === 'red').length;
+    const yels = B.filter((b) => UI.statusOf(b, st) === 'yellow').length;
+    const renew = B.filter((b) => b.contract.renewalDays <= 60).length;
+    const unpaid = B.filter((b) => b.contract.payment !== 'paid').length;
+    const split = B.filter((b) => UI.disagreement(UI.verdictsFor(b, st))).length;
+    const openF = st.flaws.filter((f) => !f.resolved).length;
+    document.getElementById('ticker').innerHTML = UI.ticker(em ? [
+      { v: openF, k: UI.L('未解決の制御欠陥', 'open control flaws'), cls: openF ? 'is-alarm' : 'is-ok' },
+      { v: reds, k: UI.L('赤判定 資産', 'red assets'), cls: 'is-alarm' },
+      { v: st.intake.length, k: UI.L('構造化済み報告', 'structured reports'), cls: '' },
+      { v: st.oodReady ? D.OOD_HYPOTHESIS.count : 0, k: UI.L('分類外クラスタ', 'OOD clusters'), cls: st.oodReady ? 'is-warn' : '' },
+      { v: yels, k: UI.L('黄判定 資産', 'yellow assets'), cls: 'is-warn' },
+    ] : [
+      { v: reds, k: UI.L('赤判定 資産', 'red assets'), cls: reds ? 'is-alarm' : 'is-ok' },
+      { v: yels, k: UI.L('黄判定 資産', 'yellow assets'), cls: 'is-warn' },
+      { v: renew, k: UI.L('更新 60日以内', 'renewals ≤ 60d'), cls: renew ? 'is-warn' : '' },
+      { v: unpaid, k: UI.L('支払 要確認', 'payments to check'), cls: unpaid ? 'is-warn' : '' },
+      { v: split, k: UI.L('エージェント判定 分裂', 'agent splits'), cls: '' },
+    ]);
+
+    // map
+    window.RENKEI_MAP.render(document.getElementById('map'), {
+      emergency: em && st.t >= SIM.T.HAZ_RERUN,
+      selected,
+      statusOf: (b) => UI.statusOf(b, st),
+      onSelect: (id) => { selected = id; UI.rerender(); },
+    });
+
+    // portfolio list (sorted: worst first, then flagship order)
+    const rank = { red: 0, yellow: 1, green: 2 };
+    const sorted = [...B].sort((a, b) => rank[UI.statusOf(a, st)] - rank[UI.statusOf(b, st)] || a.id.localeCompare(b.id));
+    document.getElementById('pcount').textContent = B.length + UI.L(' 棟', ' assets');
+    document.getElementById('plist').innerHTML = sorted.slice(0, 14).map((b) => {
+      const vs = UI.verdictsFor(b, st);
+      return `<button class="prow ${selected === b.id ? 'sel' : ''}" data-b="${b.id}">
+        <span class="nm"><span class="id">${b.id}</span>${UI.esc(UI.lang === 'en' ? b.name : b.ja)}</span>
+        <span class="meta"><span>${b.ward} · ${UI.L(b.cls + '級', 'Class ' + b.cls)}</span><span>${UI.L('稼働', 'Occ')} ${b.occupancy}%</span><span>NOI ${b.noiYield}%</span></span>
+        ${UI.astrip(vs, UI.disagreement(vs))}
+      </button>`;
+    }).join('') + `<p class="hint">${UI.L(`…ほか ${B.length - 14} 棟 (ステータス順)。チャットで横断質問できます。`, `…plus ${B.length - 14} more, sorted by status. Ask the agents for cross-cutting queries.`)}</p>`;
+    document.querySelectorAll('.prow').forEach((r) => r.addEventListener('click', () => { selected = r.dataset.b; UI.rerender(); }));
+
+    // detail
+    const b = B.find((x) => x.id === selected) || B[0];
+    const vs = UI.verdictsFor(b, st);
+    document.getElementById('detail').innerHTML = `<div class="detail">
+      <div class="hd"><h3>${UI.esc(UI.lang === 'en' ? b.name : b.ja)}</h3><span class="ja-sub">${UI.esc(UI.lang === 'en' ? b.ja : b.name)} · ${b.ward} · ${UI.L(b.cls + '級', 'Class ' + b.cls)} · ${UI.L(`資産 ${b.valueOku}億円`, `¥${(b.valueOku / 10).toFixed(1)}B`)}</span></div>
+      <div class="slices">
+        <div class="slice"><span class="label">契約 Contract</span>
+          <dl><dt>${UI.L('管理委託', 'BM vendor')}</dt><dd>${b.contract.vendor}</dd>
+          <dt>${UI.L('更新まで', 'Renewal in')}</dt><dd class="${b.contract.renewalDays < 30 ? 'bad' : b.contract.renewalDays < 90 ? 'warn' : ''}">${b.contract.renewalDays}${UI.L('日', 'd')}</dd>
+          <dt>${UI.L('支払', 'Payment')}</dt><dd class="${b.contract.payment === 'overdue' ? 'bad' : b.contract.payment === 'pending' ? 'warn' : ''}">${UI.L({ paid: '済', pending: '確認中', overdue: '遅延' }[b.contract.payment], b.contract.payment)}</dd></dl></div>
+        <div class="slice"><span class="label">収益 ROI</span>
+          <dl><dt>${UI.L('稼働率', 'Occupancy')}</dt><dd>${b.occupancy}% ${UI.spark(b.spark)}</dd>
+          <dt>${UI.L('NOI利回り', 'NOI yield')}</dt><dd class="${b.noiYield < 3 ? 'bad' : ''}">${b.noiYield}%</dd>
+          <dt>${UI.L('12ヶ月トレンド', '12-mo trend')}</dt><dd class="${b.trend < -1 ? 'bad' : b.trend < 0 ? 'warn' : ''}">${b.trend > 0 ? '+' : ''}${b.trend}pt</dd></dl></div>
+        <div class="slice"><span class="label">ハザード Hazard</span>
+          <dl><dt>${UI.L('想定浸水', 'Flood depth')}</dt><dd class="${b.flood >= 5 ? 'bad' : b.flood >= 3 ? 'warn' : ''}">${b.flood}m</dd>
+          <dt>${UI.L('30年震度6弱+', '30-yr quake 6-')}</dt><dd>${b.quake}%</dd>
+          <dt>${UI.L('標高 / 液状化', 'Elev / liquefaction')}</dt><dd class="${b.liq === 'high' ? 'warn' : ''}">${b.elev}m / ${UI.L({ low: '低', med: '中', high: '高' }[b.liq], b.liq)}</dd></dl></div>
+      </div>
+      <div class="agent-verdicts">
+        <span class="label">${UI.L('エージェント判定 — 赤は匿名にならない', 'Agent verdicts — a red is never anonymous')}</span>
+        ${D.AGENTS.map((a) => `<div class="averdict"><span class="astrip"><span class="a ${UI.CLS[vs[a.key][0]]}">${a.initial}</span></span>
+          <span class="who">${UI.L(a.ja, a.label)}</span><span class="why">${UI.esc(UI.L(vs[a.key][1], vs[a.key][2]))}</span></div>`).join('')}
+      </div>
+    </div>`;
+
+    // emergency-only sections
+    document.getElementById('emgcol').hidden = !em;
+    document.getElementById('logsect').hidden = !em;
+    if (em) {
+      document.getElementById('flaws').innerHTML = UI.flawCards(st, null);
+      document.getElementById('evlog').innerHTML = UI.evlog(st, 40);
+    }
+
+    // after-action report (stand-down): chronological, every alarm traced to a UCA
+    const aaSect = document.getElementById('aasect');
+    aaSect.hidden = st.mode !== 'standdown';
+    if (st.mode === 'standdown') {
+      const chrono = [...st.log].sort((a, b2) => a.min - b2.min);
+      const ucaCount = chrono.filter((e) => e.kind === 'uca').length;
+      document.getElementById('aa').innerHTML = `
+        <p class="ja-sub" style="margin-bottom:var(--s-md)">${UI.L(
+          `対応時間 T+${UI.fmtT(st.tf)} · 検出された制御欠陥 ${ucaCount}件 — すべて解決。表示された全警報は STPA UCA表に遡ります。安全分析はPDFではなく、実行されていました。`,
+          `Response time T+${UI.fmtT(st.tf)} · ${ucaCount} control flaws detected — all resolved. Every alarm shown traces to the STPA UCA table. The safety analysis wasn't a PDF; it was running.`)}</p>
+        <div class="evlog">${chrono.map((e) => `
+          <div class="ev"><span class="t">T+${UI.fmtT(e.min)}</span><span class="k ${e.kind}">${e.kind === 'uca' ? 'UCA' : '—'}</span><span class="m">${UI.esc(UI.L(e.ja, e.en))}</span></div>`).join('')}</div>
+        <p class="hint">${UI.L('提案: フィードバック回路「建設→本社 現地確認報告」に期限が未定義 — 制御構造の改訂候補としてBCP管理者へ送付。',
+          'Proposal: the Construction→HQ site-check report channel has no defined deadline — flagged to the BCP owner as a control-structure revision.')}</p>`;
+    }
+  };
+})();
+</script>
+</body>
+</html>

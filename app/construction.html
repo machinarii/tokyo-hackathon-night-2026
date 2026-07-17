@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>建設 構造チーム — 連携 RENKEI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,400;10..72,600;10..72,700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-role="construction" data-mode="normal">
+
+<main class="wrap">
+  <div class="pagehead">
+    <h1>建設会社 構造チーム</h1>
+    <span class="en">Construction Duty Engineer</span>
+    <span class="spacer"></span>
+    <span class="ja-sub">サージ・コントローラ: <b>自現場の安全</b> + <b>他社回路の応援</b></span>
+  </div>
+
+  <div id="ticker"></div>
+
+  <section id="inboxSect">
+    <div class="sect-head"><h2>Incoming Requests</h2><span class="ja">受託インボックス — 受諾/辞退が本社へのフィードバックを閉じる</span><span class="count" id="inboxcount"></span></div>
+    <div id="inbox"></div>
+  </section>
+
+  <section>
+    <div class="sect-head"><h2>Emergency Order</h2><span class="ja">緊急資材発注 — 発注時点で凍結と照合</span></div>
+    <div id="order"></div>
+  </section>
+
+  <section>
+    <div class="sect-head"><h2>Own Sites</h2><span class="ja">自社現場 10 — クレーン・仮設は近隣へのハザード</span></div>
+    <div class="loops" id="sites"></div>
+  </section>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/map.js"></script>
+<script src="assets/ui.js"></script>
+<script>
+window.renderPage = function (st, UI) {
+  const D = window.RENKEI_DATA, SIM = window.RENKEI_SIM;
+  const em = st.mode === 'emergency' || st.mode === 'standdown';
+  const accepted = st.actionAt('accept') !== null;
+  const exempt = st.actionAt('exempt') !== null;
+  const hasRequest = em && st.t >= SIM.T.B07_DEADLINE && st.actionAt('report_B-07') === null;
+  const orderLive = em && st.t >= SIM.T.ORDER;
+
+  const cranes = D.sites.filter((s) => s.crane).length;
+  const hit = em && st.t >= SIM.T.HAZ_RERUN ? D.sites.filter((s) => D.inHazard(s)).length : 0;
+  document.getElementById('ticker').innerHTML = UI.ticker(em ? [
+    { v: hit, k: UI.L('影響圏内 現場', 'sites in zone'), cls: hit ? 'is-alarm' : 'is-ok' },
+    { v: cranes, k: UI.L('クレーン固定 対象', 'cranes to secure'), cls: 'is-warn' },
+    { v: hasRequest && !accepted ? 1 : 0, k: UI.L('未応答 受託依頼', 'unanswered requests'), cls: hasRequest && !accepted ? 'is-alarm' : 'is-ok' },
+    { v: orderLive ? (exempt ? UI.L('許可', 'OK') : UI.L('競合', 'CONFLICT')) : '—', k: UI.L('緊急発注', 'emergency order'), cls: orderLive ? (exempt ? 'is-ok' : 'is-warn') : '' },
+  ] : [
+    { v: 10, k: UI.L('稼働現場', 'active sites') },
+    { v: cranes, k: UI.L('クレーン設置 現場', 'sites with cranes') },
+    { v: 0, k: UI.L('未応答依頼', 'unanswered requests'), cls: 'is-ok' },
+  ]);
+
+  // inbox: the escalated site-check request (closing HQ's loop is explicit)
+  document.getElementById('inboxcount').textContent = (hasRequest && !accepted ? 1 : 0) + UI.L(' 件', '');
+  document.getElementById('inbox').innerHTML = hasRequest ? `
+    <article class="flaw ${accepted ? 'resolved' : ''}">
+      <div class="top"><span class="uca">UCA-2</span><span class="ttl">${UI.L('現地確認要請 — B-07 木場リバーサイド別館', 'Site-check request — B-07 Kiba Riverside Annex')}</span></div>
+      <p class="diag">${UI.L('BM社の第一報が60分期限を超過。自動エスカレーションにより貴チームへ構造点検を要請。受諾すると本社の回路健全性パネルで本件が「再ルート済み」に変わります。BM派遣との重複はありません (照合済み)。',
+        "BM's first report exceeded the 60-min deadline. Auto-escalation routes a structural check to your team. Accepting flips this channel to REROUTED on HQ's loop-health panel. No duplicate BM dispatch (checked).")}</p>
+      <div class="act">${accepted
+        ? `<button class="btn done">✓ ${UI.L('受諾済 — 検査員2名 移動中', 'Accepted — 2 inspectors en route')}</button>`
+        : `<button class="btn primary" id="acceptBtn">${UI.L('受諾 ACCEPT', 'ACCEPT')}</button> <button class="btn ghost" disabled>${UI.L('辞退 (要理由)', 'Decline (reason req.)')}</button>`}</div>
+    </article>`
+    : `<p class="hint">${UI.L('受託依頼はありません。BMの回路が破損した場合、ここに自動要請が届きます。', "No incoming requests. If a BM loop breaks, auto-requests arrive here.")}</p>`;
+  const ab = document.getElementById('acceptBtn');
+  if (ab) ab.addEventListener('click', () => window.RENKEI_SIM.acceptSiteCheck());
+
+  // emergency order with freeze pre-check at the moment of action
+  document.getElementById('order').innerHTML = orderLive ? `
+    <article class="flaw ${exempt ? 'resolved' : ''}">
+      <div class="top"><span class="uca">UCA-4</span><span class="ttl">${UI.L('発注: 緊急支保工 40t — 発注先: 湾岸鋼材(株)', 'Order: emergency shoring 40t — vendor: Wangan Steel')}</span></div>
+      <p class="diag">${exempt
+        ? UI.L('本社が凍結除外を承認 (BCP §4 人命関連資材)。発注は実行され、監査ログに記録されました。', 'HQ approved the freeze exemption (BCP §4, life-safety materials). Order executed and audit-logged.')
+        : UI.L('発注先は調達物流社の湾岸凍結の対象です。BCP §4 は人命関連の緊急修繕資材を除外と規定 — 競合は数日後ではなく、いま・この発注画面で表示されています。本社の裁定待ち。', "The vendor is covered by Procurement's bay-area freeze. BCP §4 exempts life-safety repair materials — the conflict shows here at order time, not days later. Awaiting HQ arbitration.")}</p>
+      <div class="act">${exempt
+        ? `<button class="btn done">✓ ${UI.L('発注済 (除外承認)', 'Ordered (exemption approved)')}</button>`
+        : `<button class="btn ghost" disabled>${UI.L('本社の裁定待ち — HQ画面で承認可能', "Awaiting HQ — approve on the HQ screen")}</button>`}</div>
+    </article>`
+    : `<p class="hint">${em ? UI.L('T+68 に緊急支保工の発注が発生し、凍結との競合チェックが走ります。', 'At T+68 an emergency shoring order fires and is checked against active freezes.') : UI.L('発注は平時フローで処理中。緊急時はここに凍結照合付きの発注が並びます。', 'Orders flow through the normal process. In an emergency they appear here with freeze pre-checks.')}</p>`;
+
+  // own sites
+  document.getElementById('sites').innerHTML = D.sites.map((s) => {
+    const inZone = em && st.t >= SIM.T.HAZ_RERUN && D.inHazard(s);
+    const secured = em && st.tf >= 13 && s.crane;
+    return `<div class="loop ${inZone && !secured ? 'is-conflict' : ''}">
+      <span class="co">${s.id}</span>
+      <span class="what"><span class="ja">${UI.esc(UI.lang === 'en' ? s.name : s.ja)}</span><span class="en">${s.phase}${s.crane ? ' · crane' : ''}</span></span>
+      <span class="right"><span class="loopstat ${inZone ? (secured ? 'ok' : 'conflict') : 'ok'}">
+        ${inZone ? (secured ? UI.L('固定済', 'SECURED') : UI.L('固定作業中', 'SECURING')) : em ? UI.L('域外', 'CLEAR') : UI.L('稼働中', 'ACTIVE')}</span></span>
+    </div>`;
+  }).join('');
+};
+</script>
+</body>
+</html>
