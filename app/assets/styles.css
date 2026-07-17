@@ -308,8 +308,12 @@ section + section { margin-top: var(--s-xl); }
 }
 .map-tag .live { color: var(--accent-bright); animation: pip 1.2s steps(2) infinite; }
 .schematic .bay { fill: var(--map-water); }
-.schematic .river { fill: none; stroke: var(--map-water); stroke-width: 0.7; }
+.schematic .river { fill: none; stroke: var(--map-water); stroke-width: 0.7; stroke-linecap: round; }
+.schematic .river.minor { stroke-width: 0.45; }
+.schematic .road { fill: none; stroke: oklch(27.5% 0.011 40); stroke-width: 0.25; stroke-linecap: round; }
+.schematic .hwy { fill: none; stroke: oklch(31% 0.013 45); stroke-width: 0.35; stroke-linecap: round; }
 .schematic .rail { fill: none; stroke: var(--line); stroke-width: 0.35; stroke-dasharray: 1 0.8; }
+.schematic .wardline { fill: none; stroke: var(--map-grid); stroke-width: 0.22; stroke-dasharray: 0.4 0.7; }
 .schematic .labels text { font-family: var(--body); font-size: 2.1px; fill: var(--tx-dim); letter-spacing: 0.1em; }
 .schematic .labels .en { font-size: 1.6px; letter-spacing: 0.25em; }
 .schematic .labels .epi-label { fill: var(--accent-bright); font-weight: 700; }
@@ -318,9 +322,15 @@ section + section { margin-top: var(--s-xl); }
 .schematic .hazard-poly { fill: var(--alarm); opacity: 0.11; stroke: var(--alarm); stroke-width: 0.25; stroke-dasharray: 1.2 0.8; }
 .schematic .freeze-poly { fill: none; stroke: var(--info); stroke-width: 0.35; stroke-dasharray: 0.5 0.5; }
 .schematic .epi-core { fill: var(--alarm); }
-.schematic .epi-ring { fill: none; stroke: var(--alarm); stroke-width: 0.3; opacity: 0; transform-origin: center; animation: epi 2.6s var(--ease) infinite; }
-.schematic .epi-ring.r2 { animation-delay: 1.3s; }
-@keyframes epi { 0% { opacity: 0.7; transform: scale(0.3); } 100% { opacity: 0; transform: scale(2.4); } }
+.schematic .epi-x { stroke: var(--alarm); stroke-width: 0.35; }
+.schematic .epi-ring {
+  fill: none; stroke: var(--alarm); stroke-width: 0.3; opacity: 0;
+  transform-box: fill-box; transform-origin: center; /* pulse stays centered on the epicenter */
+  animation: epi 3s var(--ease) infinite;
+}
+.schematic .epi-ring.r2 { animation-delay: 1s; }
+.schematic .epi-ring.r3 { animation-delay: 2s; }
+@keyframes epi { 0% { opacity: 0.8; transform: scale(0.25); } 100% { opacity: 0; transform: scale(2); } }
 .mb-marker { width: 12px; height: 12px; border-radius: 3px; cursor: pointer; }
 .mb-marker.st-green { background: var(--ok); } .mb-marker.st-yellow { background: var(--warn); } .mb-marker.st-red { background: var(--alarm); }
 @media (prefers-reduced-motion: reduce) {

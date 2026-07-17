@@ -49,10 +49,13 @@
 
     const hazard = em ? `
       <polygon points="${D.HAZARD_POLY.map((p) => p.join(',')).join(' ')}" class="hazard-poly"></polygon>
-      <g transform="translate(${D.EPICENTER.x},${D.EPICENTER.y})" class="epicenter">
-        <circle r="1.2" class="epi-core"></circle>
-        <circle r="3" class="epi-ring r1"></circle>
-        <circle r="3" class="epi-ring r2"></circle>
+      <g class="epicenter">
+        <circle cx="${D.EPICENTER.x}" cy="${D.EPICENTER.y}" r="1" class="epi-core"></circle>
+        <line x1="${D.EPICENTER.x - 0.8}" y1="${D.EPICENTER.y - 0.8}" x2="${D.EPICENTER.x + 0.8}" y2="${D.EPICENTER.y + 0.8}" class="epi-x"></line>
+        <line x1="${D.EPICENTER.x - 0.8}" y1="${D.EPICENTER.y + 0.8}" x2="${D.EPICENTER.x + 0.8}" y2="${D.EPICENTER.y - 0.8}" class="epi-x"></line>
+        <circle cx="${D.EPICENTER.x}" cy="${D.EPICENTER.y}" r="4" class="epi-ring r1"></circle>
+        <circle cx="${D.EPICENTER.x}" cy="${D.EPICENTER.y}" r="4" class="epi-ring r2"></circle>
+        <circle cx="${D.EPICENTER.x}" cy="${D.EPICENTER.y}" r="4" class="epi-ring r3"></circle>
       </g>` : '';
 
     const freeze = em && opts.freezeOutline ? `
@@ -68,18 +71,40 @@
       <rect width="100" height="64" fill="url(#dotgrid)"></rect>
       <!-- Tokyo Bay -->
       <path d="M58,64 L57,52 C57,46 62,45 66,47 L74,50 C80,52 84,50 88,52 L100,56 L100,64 Z" class="bay"></path>
-      <!-- Tama river -->
+      <!-- rivers: Tama / Sumida / Arakawa / Meguro -->
       <path d="M2,62 C18,56 30,52 40,50 C48,48.5 52,50 58,54" class="river"></path>
-      <!-- rail spine (Yamanote hint) -->
+      <path d="M61,6 C60,14 59.5,22 60,28 C60.4,34 58.5,40 57.5,46" class="river minor"></path>
+      <path d="M72,4 C71,12 72,20 73.5,27 C74.8,33 76,38 77,44" class="river minor"></path>
+      <path d="M40,44 C42,47 45,50 48,52" class="river minor"></path>
+      <!-- ward boundary hints -->
+      <path d="M30,20 C34,28 33,38 28,46 M56,14 C55,22 56,30 55,38 M46,46 C52,48 58,47 62,44" class="wardline"></path>
+      <!-- expressways: C1 loop / Bayshore / Route 3 / Route 4 / Route 6 -->
+      <circle cx="52" cy="29" r="5" class="hwy"></circle>
+      <path d="M52,50 C60,48 68,47 76,48 C84,49 92,51 99,53" class="hwy"></path>
+      <path d="M49,32 C44,36 38,40 30,44 C22,48 12,52 4,56" class="hwy"></path>
+      <path d="M54,25 C60,21 68,16 78,11 C84,8 90,6 96,4" class="hwy"></path>
+      <path d="M56,27 C62,26 70,25 78,25 C86,25 92,26 99,27" class="hwy"></path>
+      <!-- major roads: Koshu-kaido / Kannana loop / Meguro-dori / Mito-kaido -->
+      <path d="M47,28 C38,26 26,24 14,23 C10,22.6 6,22.4 2,22.3" class="road"></path>
+      <path d="M46,8 C33,12 24,22 22,33 C20,43 24,53 32,60" class="road"></path>
+      <path d="M50,34 C46,38 42,42 36,46" class="road"></path>
+      <path d="M55,22 C50,16 46,12 42,7" class="road"></path>
+      <!-- rail: Yamanote loop / Chuo line / Tokaido / Sobu -->
       <ellipse cx="46" cy="34" rx="10" ry="11" class="rail"></ellipse>
+      <path d="M2,29 C14,28 26,27.5 36,27.5 C42,27.5 48,28.4 52,29" class="rail"></path>
+      <path d="M50,42 C52,47 54,52 55,58" class="rail"></path>
+      <path d="M56,28 C66,27.2 78,27 92,27.5" class="rail"></path>
       ${hazard}${freeze}
       <g class="labels">
         <text x="40" y="32.4">渋谷</text>
+        <text x="39" y="24">新宿</text>
         <text x="52" y="26.4">千代田</text>
         <text x="66" y="34">江東</text>
         <text x="18" y="44.4">世田谷</text>
+        <text x="48" y="47">品川</text>
+        <text x="76" y="30">江戸川</text>
         <text x="78" y="58">東京湾 <tspan class="en">TOKYO BAY</tspan></text>
-        ${em ? `<text x="${D.EPICENTER.x - 6}" y="${D.EPICENTER.y + 6.5}" class="epi-label">震源 M6.5</text>` : ''}
+        ${em ? `<text x="${D.EPICENTER.x - 6}" y="${D.EPICENTER.y + 7.5}" class="epi-label">震源 M6.5</text>` : ''}
       </g>
       ${shPts}${sPts}${bPts}
     </svg>
