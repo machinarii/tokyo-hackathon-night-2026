@@ -1,7 +1,7 @@
-# PRD — STPA Disaster Response Copilot
+# PRD — RENKEI 連携 · Control Tower for Group Disaster Response
 ### Tokyo Hackathon Night · Tokyu Land sponsor track
 
-**Version:** 2.0 (working draft) · **Owner:** Jin An · **Date:** July 2026 · **Supersedes:** PRD-V0.md (Renewal Copilot) and v1 (Portfolio Risk Copilot) — both kept as reference
+**Product name:** 連携 RENKEI — グループ災害対応の管制塔 (an STPA runtime) · **Version:** 2.1 (working draft) · **Owner:** Jin An · **Date:** July 2026 · **Supersedes:** PRD-V0.md (Renewal Copilot) and v1 (Portfolio Risk Copilot) — both kept as reference
 
 ---
 

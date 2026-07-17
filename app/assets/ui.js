@@ -372,7 +372,7 @@
       emergency: L('緊急 <span class="m-en">EMERGENCY</span>', 'EMERGENCY'),
       standdown: L('解除中', 'STAND-DOWN'),
     }[st.mode];
-    $('#brandTag').textContent = L('災害対応コパイロット · STPA Runtime', 'Disaster Response Copilot · STPA Runtime');
+    $('#brandTag').textContent = L('グループ災害対応の管制塔 · STPA Runtime', 'Control Tower for Group Disaster Response · STPA Runtime');
     $('#clock').innerHTML = st.mode === 'normal' || st.mode === 'confirm' ? '' : `T+<b>${fmtT(st.tf)}</b>`;
     document.querySelectorAll('.rolenav a').forEach((a) => {
       const r = ROLES.find((x) => x.id === a.dataset.nav);
