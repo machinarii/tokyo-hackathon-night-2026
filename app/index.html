@@ -213,7 +213,7 @@
           <dt>${UI.L('標高 / 液状化', 'Elev / liquefaction')}</dt><dd class="${b.liq === 'high' ? 'warn' : ''}">${b.elev}m / ${UI.L({ low: '低', med: '中', high: '高' }[b.liq], b.liq)}</dd></dl></div>
       </div>
       <div class="agent-verdicts">
-        <span class="label">${UI.L('エージェント判定 — 赤は匿名にならない', 'Agent verdicts — a red is never anonymous')}</span>
+        <span class="label">${UI.L('エージェント判定', 'Agent verdicts')}</span>
         ${D.AGENTS.map((a) => `<div class="averdict"><span class="astrip"><span class="a ${UI.CLS[vs[a.key][0]]}">${a.initial}</span></span>
           <span class="who">${UI.L(a.ja, a.label)}</span><span class="why">${UI.esc(UI.L(vs[a.key][1], vs[a.key][2]))}</span></div>`).join('')}
       </div>
